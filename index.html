@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>生物综合复习 · 文档式挖空</title>
+  <style>
+    :root {
+      --bg: #f5f3ef;
+      --card: #fff;
+      --primary: #2c6e63;
+      --accent: #d9773b;
+      --text: #2d2d2d;
+      --secondary: #5f6b6a;
+      --border: #dfdbd5;
+      --shadow: 0 4px 12px rgba(0,0,0,0.05);
+      --radius: 14px;
+      --correct: #1d8c5e;
+      --incorrect: #c83e3e;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+    .app-header {
+      background:var(--card); padding:10px 16px; display:flex; align-items:center; justify-content:space-between;
+      flex-wrap:wrap; gap:8px; box-shadow:var(--shadow); position:sticky; top:0; z-index:100;
+    }
+    .logo { font-weight:700; font-size:1.2rem; color:var(--primary); display:flex; align-items:center; gap:6px; }
+    .nav-tabs { display:flex; gap:4px; background:#edebe7; border-radius:24px; padding:3px; }
+    .nav-tab {
+      padding:7px 14px; border-radius:20px; border:none; background:transparent; font-size:0.85rem; font-weight:500;
+      color:var(--secondary); cursor:pointer; transition:0.2s;
+    }
+    .nav-tab.active { background:#fff; color:var(--primary); font-weight:600; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+    .btn {
+      padding:8px 16px; border-radius:22px; border:none; font-weight:600; font-size:0.85rem; display:inline-flex;
+      align-items:center; gap:4px; cursor:pointer; transition:0.2s; background:#fff; color:var(--primary);
+      border:1.5px solid var(--border);
+    }
+    .btn-primary { background:var(--primary); color:#fff; border:none; }
+    .btn-accent { background:var(--accent); color:#fff; border:none; }
+    .btn-sm { padding:5px 12px; font-size:0.78rem; }
+    .main-container { max-width:860px; margin:0 auto; padding:14px 12px 60px; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .card {
+      background:var(--card); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow);
+      margin-bottom:16px; border:1px solid var(--border);
+    }
+    .card-title { font-weight:700; font-size:1rem; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+    textarea {
+      width:100%; border:1.5px solid var(--border); border-radius:12px; padding:14px; font-size:0.9rem;
+      line-height:1.7; resize:vertical; background:#fafaf8; min-height:180px; font-family:inherit;
+    }
+    /* 关键：文档滚动容器 */
+    .doc-viewer {
+      background:#fafcfa; border:1.5px solid var(--border); border-radius:12px; padding:16px;
+      font-size:0.92rem; line-height:1.9; white-space:pre-wrap; word-break:break-word;
+      height:55vh; overflow-y:auto; scroll-behavior:smooth;
+      margin-bottom:14px;
+    }
+    .blank-marker {
+      display:inline-block; background:#fff; border:2px solid #ddd; border-radius:6px;
+      padding:2px 14px; margin:0 3px; color:var(--text); font-weight:400; min-width:50px; text-align:center;
+      transition:0.2s;
+    }
+    .blank-marker.active {
+      border-color:var(--accent); background:#fff3e8; color:var(--accent); font-weight:700;
+      box-shadow:0 0 0 3px rgba(217,119,59,0.2);
+    }
+    .answer-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+    .answer-row input {
+      flex:1; min-width:140px; padding:11px 14px; border:1.5px solid var(--border); border-radius:20px;
+      font-size:1rem; background:#fff;
+    }
+    .options-grid { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+    .option-btn {
+      padding:12px 16px; border-radius:12px; border:1.5px solid var(--border); background:#fff;
+      font-size:0.9rem; text-align:left; cursor:pointer; transition:0.2s; width:100%;
+    }
+    .option-btn:hover { border-color:var(--primary); background:#f4faf8; }
+    .option-btn.selected-correct { background:#e2f5ea; border-color:var(--correct); color:var(--correct); }
+    .option-btn.selected-incorrect { background:#ffeaea; border-color:var(--incorrect); color:var(--incorrect); }
+    .feedback {
+      padding:10px 16px; border-radius:10px; font-weight:600; font-size:0.85rem; display:none; margin-top:8px;
+    }
+    .feedback.show { display:block; }
+    .feedback.correct { background:#eaf7ef; color:var(--correct); }
+    .feedback.incorrect { background:#fff2f2; color:var(--incorrect); }
+    .nav-buttons { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-top:12px; }
+    .progress-bar { height:6px; background:#e4ded7; border-radius:10px; margin:10px 0; overflow:hidden; }
+    .progress-fill { height:100%; background:var(--primary); border-radius:10px; transition:width 0.4s; }
+    .stats { display:flex; gap:12px; flex-wrap:wrap; font-size:0.8rem; color:var(--secondary); }
+    .modal-overlay {
+      position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.45); z-index:200;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .modal {
+      background:#fff; border-radius:16px; padding:24px; max-width:400px; width:90%; text-align:center;
+    }
+    .toast {
+      position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:#fff;
+      padding:8px 22px; border-radius:20px; font-size:0.8rem; z-index:300; opacity:0; pointer-events:none;
+    }
+    .toast.show { opacity:1; }
+    .history-item {
+      display:flex; justify-content:space-between; align-items:center; padding:12px 16px;
+      border:1px solid var(--border); border-radius:12px; margin-bottom:8px; background:#fff;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">🧬 生物综合复习</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-panel="input-panel">📝 输入</button>
+      <button class="nav-tab" data-panel="practice-panel">✏️ 练习</button>
+      <button class="nav-tab" data-panel="history-panel">📚 历史</button>
+    </div>
+    <button class="btn btn-sm" onclick="resetAllBlanks()">🔄 重挖</button>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="main-container">
+    <div class="panel active" id="input-panel">
+      <div class="card">
+        <div class="card-title">📄 粘贴生物学文本</div>
+        <textarea id="article-input" placeholder="在此粘贴资料，支持上万字..."></textarea>
+        <div style="font-size:0.8rem; color:var(--secondary);" id="char-count">字数：0</div>
+        <button class="btn btn-sm" onclick="loadDemo()" style="margin-top:10px;">📋 示例</button>
+      </div>
+      <div class="card">
+        <div class="card-title">⚙️ 设置</div>
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+          <label>频率：<input type="range" id="freq-range" min="15" max="100" value="40" oninput="document.getElementById('freq-val').textContent=this.value"> <span id="freq-val">40</span>字/题</label>
+          <label>相似度：<input type="range" id="sim-range" min="55" max="95" value="75" oninput="document.getElementById('sim-val').textContent=this.value+'%'"> <span id="sim-val">75%</span></label>
+          <label>题型：
+            <select id="question-type">
+              <option value="fill">填空题</option>
+              <option value="choice">选择题</option>
+              <option value="mixed">混合</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn btn-primary" onclick="startPractice()" style="margin-top:14px;">🚀 开始挖空练习</button>
+      </div>
+    </div>
+
+    <div class="panel" id="practice-panel">
+      <div class="card">
+        <div class="card-title">填空/选择练习 <span id="blank-counter"></span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-bar" style="width:0%;"></div></div>
+        <div class="stats">
+          <span>✅<span id="stat-correct">0</span></span>
+          <span>❌<span id="stat-wrong">0</span></span>
+          <span>⏭<span id="stat-skipped">0</span></span>
+          <span>📊<span id="stat-rate">--</span></span>
+        </div>
+        <!-- 文档视图 -->
+        <div class="doc-viewer" id="doc-viewer"></div>
+        <div id="answer-area">
+          <div class="answer-row" id="fill-row" style="display:none;">
+            <input type="text" id="answer-input" placeholder="输入答案" autocomplete="off">
+            <button class="btn btn-primary btn-sm" onclick="submitAnswer()">✅ 提交</button>
+          </div>
+          <div class="options-grid" id="options-container" style="display:none;"></div>
+          <button class="btn btn-sm" onclick="skipCurrent()" style="margin-top:8px;">⏭ 跳过</button>
+        </div>
+        <div class="feedback" id="feedback"></div>
+        <div class="nav-buttons">
+          <button class="btn btn-sm" onclick="prevBlank()">◀ 上一题</button>
+          <button class="btn btn-sm" onclick="nextBlank()">下一题 ▶</button>
+          <button class="btn btn-accent btn-sm" onclick="finishPractice()">🏁 结束</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="history-panel">
+      <div class="card">
+        <div class="card-title">📚 练习历史</div>
+        <div id="history-list">暂无记录</div>
+        <button class="btn btn-sm" onclick="clearHistory()" style="margin-top:12px; color:#c0392b;">🗑 清空历史</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="result-modal" style="display:none;">
+    <div class="modal">
+      <h3>🎉 练习完成</h3>
+      <div style="font-size:2.5rem; font-weight:700; color:var(--primary);" id="result-score"></div>
+      <div id="result-detail" style="margin:10px 0;"></div>
+      <button class="btn btn-primary" onclick="closeResultModal()">返回</button>
+      <button class="btn btn-sm" onclick="resetAllBlanks();closeResultModal();">🔄 全部重挖</button>
+      <button class="btn btn-accent btn-sm" onclick="resetBlanksRetainMistakes();closeResultModal();">🎯 错题重挖</button>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const STORE_KEY = 'bio_doc_review_v1';
+  let state = { articles: {}, currentId: null, currentIdx: 0 };
+  let feedbackShown = false;
+  let cachedDocHTML = ''; // 缓存全文HTML
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        state.articles = d.articles || {};
+        state.currentId = d.currentId || null;
+        state.currentIdx = d.currentIdx || 0;
+      }
+    } catch(e) {}
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ articles: state.articles, currentId: state.currentId, currentIdx: state.currentIdx }));
+    } catch(e) {}
+  }
+
+  function getArticle() { return state.currentId ? state.articles[state.currentId] : null; }
+
+  // ---------- 智能提取 ----------
+  function extractCandidates(text) {
+    const candidates = [];
+    const usedRanges = new Set();
+    const add = (content, baseOffset, type) => {
+      const parts = content.split(/[，,、]/).map(s => s.trim()).filter(s => s.length >= 2 && s.length <= 40);
+      for (let part of parts) {
+        if (/^[的之与和及]$/.test(part)) continue;
+        const start = baseOffset + content.indexOf(part);
+        const end = start + part.length;
+        if (!usedRanges.has(`${start}-${end}`)) {
+          candidates.push({ start, end, text: part, type });
+          usedRanges.add(`${start}-${end}`);
+        }
+      }
+    };
+    for (let m of text.matchAll(/：([^。；！？\n]{2,80})(?=[。；！？\n]|$)/g)) add(m[1].trim(), m.index + 1 + m[1].indexOf(m[1]), 'colon');
+    for (let m of text.matchAll(/(?:^|[\s。；])([（(]?\d+[）)\.、]|[①②③④⑤⑥⑦⑧⑨⑩]|[一二三四五六七八九十]+[、.])\s*([^。；！？\n]{2,80})/gm)) add(m[2].trim(), m.index + m[0].indexOf(m[2]), 'number');
+    for (let m of text.matchAll(/是\s*([^。；！？，\n]{2,40})(?=[，。；！？\n]|$)/g)) add(m[1].trim(), m.index + 1, 'shi');
+    for (let m of text.matchAll(/(是指|即|为)\s*([^。；！？\n]{2,80})(?=[。；！？\n]|$)/g)) add(m[2].trim(), m.index + m[1].length, 'define');
+    candidates.sort((a,b) => a.start - b.start);
+    const filtered = [];
+    for (let c of candidates) {
+      if (c.text.length < 2 || c.text.length > 40) continue;
+      if (filtered.some(f => !(c.end <= f.start || c.start >= f.end))) continue;
+      filtered.push(c);
+    }
+    return filtered;
+  }
+
+  function findParallelGroups(text) {
+    const groups = [];
+    for (let m of text.matchAll(/([^。；！？\n]+[、，,])+[^。；！？\n]+/g)) {
+      const items = m[0].split(/[、，,]/).map(s => s.trim()).filter(s => s.length >= 2 && s.length <= 30);
+      if (items.length >= 3) groups.push({ items, start: m.index, end: m.index + m[0].length });
+    }
+    return groups;
+  }
+
+  function generateBlanks(text, freq, questionType) {
+    const candidates = extractCandidates(text);
+    if (!candidates.length) return [];
+    const target = Math.max(3, Math.floor(text.length / freq));
+    const weighted = candidates.map(c => {
+      let p = 1;
+      if (c.type === 'define') p = 5;
+      else if (c.type === 'colon') p = 4;
+      else if (c.type === 'number') p = 3;
+      else if (c.type === 'shi') p = 2;
+      return { ...c, weight: p * (0.5 + Math.random()) };
+    });
+    weighted.sort((a,b) => b.weight - a.weight);
+    let selected = weighted.slice(0, target).sort((a,b) => a.start - b.start);
+    const blanks = [];
+    for (let c of selected) {
+      const last = blanks[blanks.length-1];
+      if (last && c.start - last.end < 15) continue;
+      blanks.push({ start: c.start, end: c.end, answer: c.text, type: 'fill' });
+    }
+    if (questionType === 'choice' || questionType === 'mixed') {
+      const groups = findParallelGroups(text);
+      for (let i = 0; i < blanks.length; i++) {
+        const blank = blanks[i];
+        for (let g of groups) {
+          if (g.start <= blank.start && g.end >= blank.end && g.items.includes(blank.answer)) {
+            const opts = g.items.filter(x => x !== blank.answer).slice(0, 3);
+            if (opts.length >= 2) {
+              blanks[i] = { ...blank, type: 'choice', options: shuffle([blank.answer, ...opts]) };
+            }
+            break;
+          }
+        }
+      }
+    }
+    blanks.sort((a,b) => a.start - b.start);
+    if (questionType === 'choice') {
+      return blanks.filter(b => b.type === 'choice').slice(0, target);
+    }
+    return blanks.slice(0, Math.min(60, target));
+  }
+
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  // ---------- 生成全文HTML（所有挖空替换为标记） ----------
+  function buildDocHTML(text, blanks, currentIdx) {
+    // 按位置倒序替换，避免索引偏移
+    const sorted = [...blanks].sort((a,b) => b.start - a.start);
+    let html = text;
+    for (let i = 0; i < sorted.length; i++) {
+      const b = sorted[i];
+      const before = html.substring(0, b.start);
+      const after = html.substring(b.end);
+      const isActive = (i === currentIdx); // 注意：sorted是倒序，所以索引对应不到原位置，需要重新映射
+      // 我们需要保留原始索引以便判断是否active，改用另一种方式
+    }
+    // 倒序方法无法保留原索引，改用正序但记录偏移
+    let result = '';
+    let lastIdx = 0;
+    const ordered = [...blanks].sort((a,b) => a.start - b.start);
+    for (let i = 0; i < ordered.length; i++) {
+      const b = ordered[i];
+      result += escapeHTML(text.substring(lastIdx, b.start));
+      const isActive = (i === currentIdx);
+      result += `<span class="blank-marker${isActive ? ' active' : ''}" data-blank-idx="${i}">${'___'.repeat(Math.max(1, Math.min(3, Math.ceil((b.end-b.start)/3))))}</span>`;
+      lastIdx = b.end;
+    }
+    result += escapeHTML(text.substring(lastIdx));
+    return result;
+  }
+
+  function escapeHTML(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+  // ---------- 练习逻辑 ----------
+  function startPractice() {
+    const text = document.getElementById('article-input').value.trim();
+    if (!text) return toast('请先输入文本');
+    const freq = +document.getElementById('freq-range').value;
+    const sim = +document.getElementById('sim-range').value / 100;
+    const qType = document.getElementById('question-type').value;
+    const blanks = generateBlanks(text, freq, qType);
+    if (blanks.length < 2) return toast('内容不足，请调低频率');
+    const id = 'b' + Date.now();
+    const article = {
+      id, content: text, blanks, frequency: freq, simThreshold: sim, questionType: qType,
+      title: text.substring(0, 40).replace(/\n/g, ' ') + (text.length>40?'…':''),
+      lastPractice: Date.now(),
+      practiceState: { answers: blanks.map(() => ({})), completed: false }
+    };
+    state.articles[id] = article;
+    state.currentId = id;
+    state.currentIdx = 0;
+    feedbackShown = false;
+    cachedDocHTML = buildDocHTML(text, blanks, 0);
+    saveState();
+    switchPanel('practice-panel');
+    renderQuestion();
+    updateStats();
+    toast(`已生成 ${blanks.length} 题`);
+  }
+
+  function renderQuestion() {
+    const art = getArticle();
+    if (!art) return;
+    const fb = document.getElementById('feedback');
+    const fillRow = document.getElementById('fill-row');
+    const optContainer = document.getElementById('options-container');
+    fb.classList.remove('show','correct','incorrect');
+    feedbackShown = false;
+    fillRow.style.display = 'none';
+    optContainer.style.display = 'none';
+    document.getElementById('answer-input').value = '';
+    document.querySelectorAll('.option-btn').forEach(b => b.disabled = false);
+
+    if (state.currentIdx >= art.blanks.length) {
+      document.getElementById('doc-viewer').innerHTML = '<p>🎉 已完成所有题目！</p>';
+      return;
+    }
+    const blank = art.blanks[state.currentIdx];
+    // 重新构建全文HTML，高亮当前题
+    cachedDocHTML = buildDocHTML(art.content, art.blanks, state.currentIdx);
+    document.getElementById('doc-viewer').innerHTML = cachedDocHTML;
+
+    // 滚动到激活的空白处
+    setTimeout(() => {
+      const activeMarker = document.querySelector('.blank-marker.active');
+      if (activeMarker) activeMarker.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+
+    // 显示答案区域
+    if (blank.type === 'choice') {
+      optContainer.style.display = 'flex';
+      optContainer.innerHTML = blank.options.map((opt, idx) =>
+        `<button class="option-btn" onclick="selectOption('${escapeHTML(opt).replace(/'/g, "\\'")}')">${String.fromCharCode(65+idx)}. ${escapeHTML(opt)}</button>`
+      ).join('');
+    } else {
+      fillRow.style.display = 'flex';
+    }
+
+    document.getElementById('blank-counter').textContent = `(${state.currentIdx+1}/${art.blanks.length})`;
+    document.getElementById('progress-bar').style.width = (state.currentIdx/art.blanks.length*100)+'%';
+
+    // 恢复已答状态
+    const ans = art.practiceState.answers[state.currentIdx];
+    if (ans && ans.userAnswer && !ans.skipped) {
+      if (blank.type === 'choice') {
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => {
+          if (b.textContent.includes(ans.userAnswer)) {
+            b.classList.add(ans.isCorrect ? 'selected-correct' : 'selected-incorrect');
+            b.disabled = true;
+          }
+        });
+      } else {
+        document.getElementById('answer-input').value = ans.userAnswer;
+      }
+      if (ans.isCorrect !== undefined) {
+        showFeedback(ans.isCorrect, ans.similarity, blank.answer, ans.userAnswer);
+        feedbackShown = true;
+      }
+    }
+  }
+
+  function submitAnswer() {
+    const art = getArticle();
+    if (!art || state.currentIdx >= art.blanks.length || feedbackShown) return;
+    const blank = art.blanks[state.currentIdx];
+    if (blank.type === 'choice') return;
+    const userAns = document.getElementById('answer-input').value.trim();
+    if (!userAns) return toast('请输入答案');
+    const sim = calcSimilarity(userAns, blank.answer);
+    const ok = sim >= (art.simThreshold || 0.75);
+    art.practiceState.answers[state.currentIdx] = { userAnswer: userAns, isCorrect: ok, similarity: sim };
+    art.lastPractice = Date.now();
+    saveState();
+    showFeedback(ok, sim, blank.answer, userAns);
+    feedbackShown = true;
+    updateStats();
+  }
+
+  window.selectOption = function(selectedText) {
+    const art = getArticle();
+    if (!art || state.currentIdx >= art.blanks.length || feedbackShown) return;
+    const blank = art.blanks[state.currentIdx];
+    const isCorrect = (selectedText === blank.answer);
+    art.practiceState.answers[state.currentIdx] = { userAnswer: selectedText, isCorrect, similarity: isCorrect?1:0 };
+    art.lastPractice = Date.now();
+    saveState();
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach(b => {
+      if (b.textContent.includes(selectedText)) {
+        b.classList.add(isCorrect ? 'selected-correct' : 'selected-incorrect');
+      }
+      b.disabled = true;
+    });
+    showFeedback(isCorrect, isCorrect?1:0, blank.answer, selectedText);
+    feedbackShown = true;
+    updateStats();
+  };
+
+  function skipCurrent() {
+    const art = getArticle();
+    if (!art || state.currentIdx >= art.blanks.length || feedbackShown) return;
+    art.practiceState.answers[state.currentIdx] = { skipped: true };
+    art.lastPractice = Date.now();
+    saveState();
+    const fb = document.getElementById('feedback');
+    fb.classList.add('show', 'incorrect');
+    fb.innerHTML = `⏭ 跳过 | 答案：${escapeHTML(art.blanks[state.currentIdx].answer)}`;
+    feedbackShown = true;
+    updateStats();
+  }
+
+  function showFeedback(ok, sim, correctAns, userAns) {
+    const fb = document.getElementById('feedback');
+    fb.classList.add('show', ok?'correct':'incorrect');
+    fb.innerHTML = ok ? `✅ 正确 (${Math.round(sim*100)}%)` : `❌ 错误 | 正确：${escapeHTML(correctAns)}`;
+  }
+
+  function nextBlank() {
+    const art = getArticle();
+    if (art && state.currentIdx < art.blanks.length-1) {
+      state.currentIdx++;
+      feedbackShown = false;
+      saveState();
+      renderQuestion();
+      updateStats();
+    }
+  }
+  function prevBlank() {
+    if (state.currentIdx > 0) {
+      state.currentIdx--;
+      feedbackShown = false;
+      saveState();
+      renderQuestion();
+      updateStats();
+    }
+  }
+
+  function updateStats() {
+    const art = getArticle();
+    if (!art) return;
+    const a = art.practiceState.answers;
+    let c=0,w=0,s=0;
+    a.forEach(x => { if(x.skipped) s++; else if(x.isCorrect) c++; else if(x.isCorrect===false) w++; });
+    document.getElementById('stat-correct').textContent = c;
+    document.getElementById('stat-wrong').textContent = w;
+    document.getElementById('stat-skipped').textContent = s;
+    document.getElementById('stat-rate').textContent = (c+w)>0 ? Math.round(c/(c+w)*100)+'%' : '--';
+  }
+
+  function finishPractice() {
+    const art = getArticle(); if (!art) return;
+    const a = art.practiceState.answers; let c=0,w=0,s=0;
+    a.forEach(x => { if(x.skipped) s++; else if(x.isCorrect) c++; else w++; });
+    document.getElementById('result-score').textContent = (c+w)>0 ? Math.round(c/(c+w)*100)+'%' : '--';
+    document.getElementById('result-detail').innerHTML = `总题：${art.blanks.length} | 正确：${c} | 错误：${w} | 跳过：${s}`;
+    document.getElementById('result-modal').style.display = 'flex';
+    art.practiceState.completed = true; saveState();
+  }
+  function closeResultModal() { document.getElementById('result-modal').style.display = 'none'; }
+
+  function resetAllBlanks() {
+    const art = getArticle(); if (!art) return;
+    const freq = +document.getElementById('freq-range').value;
+    const qType = document.getElementById('question-type').value;
+    const newBlanks = generateBlanks(art.content, freq, qType);
+    if (newBlanks.length < 2) return toast('无法生成');
+    art.blanks = newBlanks; art.frequency = freq; art.questionType = qType;
+    art.practiceState = { answers: newBlanks.map(()=>({})), completed:false };
+    state.currentIdx = 0; feedbackShown = false;
+    cachedDocHTML = buildDocHTML(art.content, newBlanks, 0);
+    saveState(); renderQuestion(); updateStats(); toast('已重新挖空');
+  }
+
+  function resetBlanksRetainMistakes() {
+    const art = getArticle(); if (!art) return;
+    const freq = +document.getElementById('freq-range').value;
+    const qType = document.getElementById('question-type').value;
+    const mistakes = [];
+    art.blanks.forEach((b,i) => { if (art.practiceState.answers[i]?.isCorrect === false) mistakes.push(b); });
+    let newBlanks = generateBlanks(art.content, freq, qType, mistakes.map(m => ({start:m.start, end:m.end})));
+    const all = [...mistakes, ...newBlanks].sort((a,b) => a.start - b.start);
+    const final = []; for (let b of all) { if (!final.length || b.start - final[final.length-1].end >= 8) final.push(b); }
+    art.blanks = final; art.practiceState = { answers: final.map(()=>({})), completed:false };
+    state.currentIdx = 0; feedbackShown = false;
+    cachedDocHTML = buildDocHTML(art.content, final, 0);
+    saveState(); renderQuestion(); updateStats(); toast('保留错题重挖');
+  }
+
+  function calcSimilarity(s1, s2) {
+    const a = s1.replace(/[\s\.,;!?，。；！？：:""''（）()【】\[\]《》<>]/g,'').toLowerCase();
+    const b = s2.replace(/[\s\.,;!?，。；！？：:""''（）()【】\[\]《》<>]/g,'').toLowerCase();
+    if (a===b) return 1; if (!a || !b) return 0;
+    if (a.includes(b) || b.includes(a)) return 0.8;
+    const dist = levenshtein(a,b); return 1 - dist / Math.max(a.length, b.length);
+  }
+  function levenshtein(a,b) {
+    const m=a.length,n=b.length; if(!m)return n; if(!n)return m;
+    let p=new Array(n+1),c=new Array(n+1);
+    for(let j=0;j<=n;j++)p[j]=j;
+    for(let i=1;i<=m;i++){ c[0]=i; for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); [p,c]=[c,p]; }
+    return p[n];
+  }
+
+  function toast(m) { const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._tid); t._tid=setTimeout(()=>t.classList.remove('show'),2000); }
+
+  function switchPanel(id) {
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelector(`[data-panel="${id}"]`).classList.add('active');
+    if (id==='history-panel') renderHistory();
+  }
+
+  function renderHistory() {
+    const list = Object.values(state.articles).sort((a,b)=>(b.lastPractice||0)-(a.lastPractice||0));
+    document.getElementById('history-list').innerHTML = list.length ? list.map(art => {
+      const ans = art.practiceState?.answers||[], c = ans.filter(a=>a.isCorrect).length;
+      const total = ans.filter(a=>a.userAnswer!==undefined && !a.skipped).length;
+      return `<div class="history-item"><div style="flex:1"><strong>${escapeHTML(art.title)}</strong><br><small>${art.blanks.length}题 | 正确率${total?Math.round(c/total*100)+'%':'--'} | ${new Date(art.lastPractice).toLocaleDateString()}</small></div><button class="btn btn-sm btn-primary" onclick="event.stopPropagation();continueArticle('${art.id}')">继续</button></div>`;
+    }).join('') : '<p>暂无记录</p>';
+  }
+
+  window.continueArticle = function(id) {
+    if (!state.articles[id]) return;
+    state.currentId = id;
+    state.currentIdx = state.articles[id].practiceState?.currentIdx || 0;
+    feedbackShown = false;
+    const art = state.articles[id];
+    cachedDocHTML = buildDocHTML(art.content, art.blanks, state.currentIdx);
+    saveState();
+    switchPanel('practice-panel');
+    renderQuestion();
+    updateStats();
+  };
+
+  function clearHistory() {
+    if (confirm('清除所有历史记录？')) { state.articles = {}; state.currentId = null; state.currentIdx = 0; saveState(); renderHistory(); toast('已清除'); }
+  }
+
+  function loadDemo() {
+    document.getElementById('article-input').value = `细胞的基本结构包括：①细胞膜 ②细胞质 ③细胞核。\n细胞膜的主要成分是磷脂双分子层和蛋白质。细胞质中含有多种细胞器，如线粒体、内质网、高尔基体、核糖体等。\n线粒体是有氧呼吸的主要场所，被称为“动力工厂”。有氧呼吸分为三个阶段：第一阶段在细胞质基质中进行，称为糖酵解；第二阶段在线粒体基质中进行，称为三羧酸循环；第三阶段在线粒体内膜上进行，称为氧化磷酸化。\nDNA的双螺旋结构是指两条脱氧核苷酸链反向平行盘旋，碱基互补配对原则是A与T配对，C与G配对。`;
+    document.getElementById('char-count').textContent = '字数：'+document.getElementById('article-input').value.length;
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === 'Enter') {
+      const art = getArticle();
+      if (!art) return;
+      const blank = art.blanks[state.currentIdx];
+      if (e.target.id === 'answer-input') {
+        if (!feedbackShown) { e.preventDefault(); skipCurrent(); }
+        else { e.preventDefault(); nextBlank(); }
+      } else if (blank?.type === 'choice') {
+        if (!feedbackShown) { e.preventDefault(); skipCurrent(); }
+        else { e.preventDefault(); nextBlank(); }
+      }
+    }
+    if (e.ctrlKey && e.key === 'ArrowRight') { e.preventDefault(); nextBlank(); }
+    if (e.ctrlKey && e.key === 'ArrowLeft') { e.preventDefault(); prevBlank(); }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadState();
+    if (state.currentId && state.articles[state.currentId]) {
+      const art = state.articles[state.currentId];
+      if (art.blanks?.length && !art.practiceState?.completed) {
+        cachedDocHTML = buildDocHTML(art.content, art.blanks, state.currentIdx);
+        switchPanel('practice-panel');
+        renderQuestion();
+        updateStats();
+        toast('已恢复上次练习');
+      }
+    }
+    document.querySelectorAll('.nav-tab').forEach(tab => tab.addEventListener('click', () => switchPanel(tab.dataset.panel)));
+    document.getElementById('article-input').addEventListener('input', e => document.getElementById('char-count').textContent = '字数：'+e.target.value.length);
+    document.addEventListener('keydown', handleKeyDown);
+    document.getElementById('result-modal').addEventListener('click', e => { if (e.target===e.currentTarget) closeResultModal(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); });
+  });
+
+  window.startPractice = startPractice;
+  window.submitAnswer = submitAnswer;
+  window.skipCurrent = skipCurrent;
+  window.nextBlank = nextBlank;
+  window.prevBlank = prevBlank;
+  window.finishPractice = finishPractice;
+  window.closeResultModal = closeResultModal;
+  window.resetAllBlanks = resetAllBlanks;
+  window.resetBlanksRetainMistakes = resetBlanksRetainMistakes;
+  window.loadDemo = loadDemo;
+  window.clearHistory = clearHistory;
+})();
+</script>
+</body>
+</html>
